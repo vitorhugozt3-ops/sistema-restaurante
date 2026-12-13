@@ -5,8 +5,9 @@ import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
   Search, Plus, Minus, ShoppingBag, Receipt, BellRing,
-  Clock, X, CheckCircle2, ChefHat, Sparkles, UtensilsCrossed,
-  Wifi, Globe, Phone, MapPin, Star, Copy, Check, ArrowRight, Flame
+  Clock, X, Sparkles, UtensilsCrossed, Wifi, Globe,
+  Phone, MapPin, Star, Copy, Check, ChevronRight,
+  Home, LayoutGrid, Flame, Award
 } from "lucide-react";
 
 export default function CardapioDigitalMesa() {
@@ -22,6 +23,7 @@ export default function CardapioDigitalMesa() {
   const [carregando, setCarregando] = useState(true);
 
   const [busca, setBusca] = useState("");
+  const [mostrarBusca, setMostrarBusca] = useState(false);
   const [categoriaAtiva, setCategoriaAtiva] = useState<string>("todas");
   const [sacola, setSacola] = useState<any[]>([]);
   const [obsGeral, setObsGeral] = useState("");
@@ -31,17 +33,16 @@ export default function CardapioDigitalMesa() {
   const [obsModal, setObsModal] = useState("");
   const [adicionaisSelecionados, setAdicionaisSelecionados] = useState<any[]>([]);
 
-  const [abaAberta, setAbaAberta] = useState<"nenhuma" | "sacola" | "comanda" | "wifi">("nenhuma");
+  const [abaAberta, setAbaAberta] = useState<"nenhuma" | "sacola" | "comanda" | "wifi" | "info">("nenhuma");
   const [wifiCopiado, setWifiCopiado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [avisoToast, setAvisoToast] = useState("");
 
-  const corPrimaria = config?.cor_primaria || "#f97316";
   const bannerTopo = config?.capa_url || config?.banner_url;
 
   const mostrarToast = (msg: string) => {
     setAvisoToast(msg);
-    setTimeout(() => setAvisoToast(""), 3500);
+    setTimeout(() => setAvisoToast(""), 3200);
   };
 
   const carregarDados = async () => {
@@ -83,7 +84,7 @@ export default function CardapioDigitalMesa() {
   useEffect(() => {
     if (!mesa?.id) return;
     const channel = supabase
-      .channel(`mesa-cliente-${mesa.id}`)
+      .channel(`mesa-luxury-${mesa.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "pedidos", filter: `mesa_id=eq.${mesa.id}` }, () =>
         carregarComanda(mesa.id)
       )
@@ -105,6 +106,8 @@ export default function CardapioDigitalMesa() {
       return bateCategoria && bateBusca;
     });
   }, [itens, categoriaAtiva, busca]);
+
+  const categoriaSelecionadaObj = categorias.find((c) => c.id === categoriaAtiva);
 
   const abrirModalPrato = (item: any) => {
     setItemModal(item);
@@ -134,7 +137,7 @@ export default function CardapioDigitalMesa() {
       }
       return [...prev, { uid: crypto.randomUUID(), item, quantidade: 1, observacoes: "", adicionais: [], precoUnitarioFinal: Number(item.preco) }];
     });
-    mostrarToast(`+1 ${item.nome} no carrinho`);
+    mostrarToast(`${item.nome} adicionado ao pedido`);
   };
 
   const confirmarModal = () => {
@@ -153,7 +156,7 @@ export default function CardapioDigitalMesa() {
         precoUnitarioFinal,
       },
     ]);
-    mostrarToast(`${qtdModal}x ${itemModal.nome} adicionado!`);
+    mostrarToast(`${qtdModal}x ${itemModal.nome} adicionado`);
     setItemModal(null);
   };
 
@@ -201,7 +204,7 @@ export default function CardapioDigitalMesa() {
       setObsGeral("");
       setAbaAberta("comanda");
       carregarComanda(mesa.id);
-      mostrarToast("Pedido enviado para a cozinha!");
+      mostrarToast("Seu pedido foi enviado à cozinha");
     }
     setEnviando(false);
   };
@@ -210,7 +213,7 @@ export default function CardapioDigitalMesa() {
     if (!mesa) return;
     await supabase.from("mesas").update({ status: "aguardando_pagamento" }).eq("id", mesa.id);
     setMesa({ ...mesa, status: "aguardando_pagamento" });
-    mostrarToast("Garçom chamado para fechar sua conta!");
+    mostrarToast("Nossa equipe foi notificada para fechar sua conta");
   };
 
   const copiarWifi = () => {
@@ -218,21 +221,22 @@ export default function CardapioDigitalMesa() {
     navigator.clipboard.writeText(config.wifi_senha);
     setWifiCopiado(true);
     setTimeout(() => setWifiCopiado(false), 2500);
-  };if (carregando) {
+  };
+  if (carregando) {
     return (
-      <div className="min-h-screen bg-[#09090b] flex flex-col items-center justify-center p-6 text-zinc-400">
-        <UtensilsCrossed className="w-10 h-10 animate-bounce mb-3" style={{ color: corPrimaria }} />
-        <p className="text-sm font-medium animate-pulse">Preparando o cardápio...</p>
+      <div className="min-h-screen bg-[#090807] flex flex-col items-center justify-center p-6 text-[#A89F91]">
+        <UtensilsCrossed className="w-8 h-8 text-[#D4AF37] animate-pulse mb-3" />
+        <p className="font-serif text-sm tracking-widest uppercase">Preparando o Menu...</p>
       </div>
     );
   }
 
   if (!mesa) {
     return (
-      <div className="min-h-screen bg-[#09090b] flex items-center justify-center p-6 text-center text-white">
-        <div className="bg-[#121215] p-8 rounded-3xl border border-zinc-800 max-w-sm">
-          <h1 className="text-xl font-bold mb-2">Mesa não encontrada</h1>
-          <p className="text-sm text-zinc-400">Escaneie novamente o QR Code da sua mesa.</p>
+      <div className="min-h-screen bg-[#090807] flex items-center justify-center p-6 text-center text-[#F5F0E6]">
+        <div className="bg-[#12100E] p-8 rounded-2xl border border-[#C5A059]/30 max-w-sm">
+          <h1 className="font-serif text-xl mb-2">Mesa não identificada</h1>
+          <p className="text-xs text-[#A89F91]">Por favor, leia novamente o QR Code sobre a sua mesa.</p>
         </div>
       </div>
     );
@@ -242,195 +246,193 @@ export default function CardapioDigitalMesa() {
   const somaAdicsModal = adicionaisSelecionados.reduce((acc, a) => acc + Number(a.preco), 0);
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 pb-32 max-w-2xl mx-auto border-x border-zinc-900/80 relative">
+    <div id="topo-menu" className="min-h-screen bg-[#090807] text-[#F5F0E6] pb-28 max-w-2xl mx-auto border-x border-[#C5A059]/15 relative">
+      {/* Notificação Flutuante Elegante */}
       {avisoToast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-zinc-900/95 backdrop-blur-md border border-zinc-700 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-400" />
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-[#14120F]/95 backdrop-blur-md border border-[#D4AF37]/50 text-[#F5F0E6] text-xs font-medium px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2">
+          <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
           {avisoToast}
         </div>
       )}
 
-      {/* Hero Cinematográfico */}
-      <div className="relative h-72 sm:h-80 bg-zinc-950 overflow-hidden">
-        {bannerTopo ? (
-          <img src={bannerTopo} alt="Capa" className="w-full h-full object-cover opacity-65 scale-105" />
-        ) : (
-          <div className="w-full h-full opacity-35" style={{ background: `radial-gradient(circle at top right, ${corPrimaria}, #09090b)` }} />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/55 to-black/30" />
-
-        <div className="absolute top-4 left-4 right-4 flex justify-between items-center">
-          <span
-            className="text-[11px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-full text-white shadow-lg"
-            style={{ backgroundColor: corPrimaria }}
-          >
+      {/* Barra Superior Transparente / Editorial */}
+      <header className="sticky top-0 z-30 bg-[#090807]/90 backdrop-blur-md border-b border-[#C5A059]/15 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="border border-[#C5A059]/45 bg-[#14120F] text-[#D4AF37] text-[10px] font-bold tracking-[0.2em] uppercase px-3 py-1 rounded-full">
             Mesa {String(mesa.numero).padStart(2, "0")}
           </span>
+          {config?.wifi_nome && (
+            <button
+              onClick={() => setAbaAberta("wifi")}
+              className="border border-zinc-800 bg-[#14120F] text-[#A89F91] hover:text-[#F5F0E6] text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full flex items-center gap-1 transition"
+            >
+              <Wifi className="w-3 h-3 text-[#D4AF37]" /> Wi-Fi
+            </button>
+          )}
+        </div>
 
-          <div className="flex items-center gap-2">
-            {config?.wifi_nome && (
-              <button
-                onClick={() => setAbaAberta("wifi")}
-                className="bg-black/60 backdrop-blur-md text-zinc-200 text-xs font-bold px-3 py-2 rounded-full border border-white/10 flex items-center gap-1.5"
-              >
-                <Wifi className="w-3.5 h-3.5 text-emerald-400" /> Wi-Fi
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setMostrarBusca(!mostrarBusca)}
+            aria-label="Pesquisar"
+            className="w-9 h-9 rounded-full border border-[#C5A059]/25 bg-[#14120F] flex items-center justify-center text-[#E5D3B3] hover:border-[#D4AF37] transition"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setAbaAberta("info")}
+            aria-label="Informações da Casa"
+            className="w-9 h-9 rounded-full border border-[#C5A059]/25 bg-[#14120F] flex items-center justify-center text-[#E5D3B3] hover:border-[#D4AF37] transition"
+          >
+            <Award className="w-4 h-4 text-[#D4AF37]" />
+          </button>
+        </div>
+      </header>
+
+      {/* Barra de Pesquisa Expansível */}
+      {mostrarBusca && (
+        <div className="px-4 py-3 bg-[#100E0C] border-b border-[#C5A059]/15">
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#C5A059] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              autoFocus
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar pratos, cortes, vinhos ou ingredientes..."
+              className="w-full bg-[#161411] border border-[#C5A059]/30 text-sm text-[#F5F0E6] placeholder-[#6E665C] rounded-xl pl-10 pr-8 py-2.5 outline-none focus:border-[#D4AF37]"
+            />
+            {busca && (
+              <button onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A89F91]">
+                <X className="w-4 h-4" />
               </button>
             )}
-            <button
-              onClick={() => setAbaAberta("comanda")}
-              className="bg-zinc-900/90 backdrop-blur-md text-white text-xs font-extrabold px-3.5 py-2 rounded-full border border-zinc-700/80 shadow-lg flex items-center gap-1.5"
-            >
-              <Receipt className="w-3.5 h-3.5" style={{ color: corPrimaria }} />
-              Pedido {pedidosMesa.length > 0 && `(${pedidosMesa.length})`}
-            </button>
           </div>
-        </div>
-
-        <div className="absolute bottom-5 left-5 right-5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">Bem-vindo ao</p>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white mt-0.5">
-            {config?.nome_restaurante || "Cardápio Digital"}
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-300 mt-1 line-clamp-1">
-            {config?.slogan || "Aqui o sabor é ainda melhor!"}
-          </p>
-          <a
-            href="#cardapio-lista"
-            className="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-white px-5 py-2.5 rounded-full shadow-lg transition hover:opacity-90"
-            style={{ backgroundColor: corPrimaria }}
-          >
-            Ver Cardápio Completo <ArrowRight className="w-3.5 h-3.5" />
-          </a>
-        </div>
-      </div>
-
-      {/* Atalhos Circulares (Instagram, WhatsApp, Endereço, Avaliação) */}
-      {(config?.instagram || config?.whatsapp || config?.link_avaliacao || config?.endereco) && (
-        <div className="px-4 py-4 grid grid-cols-4 gap-2 border-b border-zinc-900 bg-[#0d0d10]">
-          {config?.instagram && (
-            <a
-              href={`https://instagram.com{config.instagram.replace("@", "")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center text-center gap-1.5"
-            >
-              <div className="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
-                <Globe className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] text-zinc-400 leading-tight">Nos siga no<br /><strong className="text-zinc-200">Instagram</strong></span>
-            </a>
-          )}
-          {config?.whatsapp && (
-            <a
-              href={`https://wa.me{config.whatsapp.replace(/\D/g, "")}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center text-center gap-1.5"
-            >
-              <div className="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-emerald-400">
-                <Phone className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] text-zinc-400 leading-tight">Fale conosco<br /><strong className="text-zinc-200">WhatsApp</strong></span>
-            </a>
-          )}
-          {config?.endereco && (
-            <div className="flex flex-col items-center text-center gap-1.5">
-              <div className="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
-                <MapPin className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] text-zinc-400 leading-tight line-clamp-2">{config.endereco}</span>
-            </div>
-          )}
-          {config?.link_avaliacao && (
-            <a
-              href={config.link_avaliacao}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center text-center gap-1.5"
-            >
-              <div className="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-amber-400">
-                <Star className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] text-zinc-400 leading-tight">Avalie nosso<br /><strong className="text-zinc-200">Atendimento</strong></span>
-            </a>
-          )}
         </div>
       )}
 
-      {/* Busca & Categorias Fixas */}
-      <div id="cardapio-lista" className="sticky top-0 z-30 bg-[#09090b]/95 backdrop-blur-md border-b border-zinc-900 px-4 pt-3.5 pb-3">
-        <div className="relative mb-3">
-          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar produto..."
-            className="w-full bg-[#141417] border border-zinc-800 text-sm text-white placeholder-zinc-500 rounded-2xl pl-10 pr-4 py-2.5 outline-none focus:border-zinc-600 transition"
+      {/* Hero Gastronômico Editorial (Inspirado em Bendito & Estância Grill) */}
+      <section className="relative h-72 sm:h-80 overflow-hidden bg-[#0D0B09]">
+        {bannerTopo ? (
+          <img src={bannerTopo} alt="Destaque" className="w-full h-full object-cover opacity-55 scale-105" />
+        ) : (
+          <div
+            className="w-full h-full opacity-45"
+            style={{ background: "radial-gradient(circle at 75% 30%, rgba(197, 160, 89, 0.32), #090807 70%)" }}
           />
-        </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#090807] via-[#090807]/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#090807]/95 via-[#090807]/60 to-transparent" />
 
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="absolute inset-0 p-6 flex flex-col justify-between">
+          <div className="text-center">
+            <p className="font-serif text-lg sm:text-xl tracking-[0.2em] uppercase text-[#F5F0E6]">
+              {config?.nome_restaurante || "Alta Gastronomia"}
+            </p>
+            <div className="flex items-center justify-center gap-2 mt-1">
+              <span className="h-[1px] w-8 bg-[#C5A059]/60" />
+              <span className="text-[9px] tracking-[0.3em] uppercase text-[#C5A059]">Menu Exclusivo</span>
+              <span className="h-[1px] w-8 bg-[#C5A059]/60" />
+            </div>
+          </div>
+
+          <div className="max-w-xs space-y-2.5">
+            <h1 className="font-serif text-3xl sm:text-4xl font-normal leading-[1.1] text-[#F5F0E6]">
+              Sabores que Fazem História
+            </h1>
+            <p className="text-xs text-[#C2B9AC] leading-relaxed font-light line-clamp-2">
+              {config?.slogan || "Cortes nobres, ingredientes selecionados e uma experiência única à sua mesa."}
+            </p>
+            <a
+              href="#secao-cardapio"
+              className="inline-flex items-center gap-2 border border-[#D4AF37] bg-[#D4AF37]/15 hover:bg-[#D4AF37] text-[#F5F0E6] hover:text-[#090807] text-[11px] font-bold uppercase tracking-[0.18em] px-5 py-2.5 rounded-full transition"
+            >
+              Ver Cardápio <ChevronRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Navegação Horizontal de Categorias com Acabamento Champagne */}
+      <div id="secao-cardapio" className="px-4 py-4 border-y border-[#C5A059]/15 bg-[#0C0A09]">
+        <div className="flex gap-2.5 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setCategoriaAtiva("todas")}
-            className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${
-              categoriaAtiva === "todas" ? "text-white shadow-lg" : "bg-[#141417] border border-zinc-800 text-zinc-400"
+            className={`px-4 py-2.5 rounded-xl text-xs font-medium tracking-wide whitespace-nowrap border transition flex items-center gap-2 ${
+              categoriaAtiva === "todas"
+                ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#F5F0E6] shadow-[0_0_15px_rgba(212,175,55,0.12)]"
+                : "border-zinc-800/90 bg-[#14120F] text-[#A89F91] hover:border-[#C5A059]/40"
             }`}
-            style={categoriaAtiva === "todas" ? { backgroundColor: corPrimaria } : {}}
           >
-            Todos
+            <Flame className="w-3.5 h-3.5 text-[#D4AF37]" /> Todos
           </button>
-          {categorias.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setCategoriaAtiva(cat.id)}
-              className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${
-                categoriaAtiva === cat.id ? "text-white shadow-lg" : "bg-[#141417] border border-zinc-800 text-zinc-400"
-              }`}
-              style={categoriaAtiva === cat.id ? { backgroundColor: corPrimaria } : {}}
-            >
-              {cat.nome}
-            </button>
-          ))}
+
+          {categorias.map((cat) => {
+            const ativa = categoriaAtiva === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => setCategoriaAtiva(cat.id)}
+                className={`px-4 py-2.5 rounded-xl text-xs font-medium tracking-wide whitespace-nowrap border transition ${
+                  ativa
+                    ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#F5F0E6] shadow-[0_0_15px_rgba(212,175,55,0.12)]"
+                    : "border-zinc-800/90 bg-[#14120F] text-[#A89F91] hover:border-[#C5A059]/40"
+                }`}
+              >
+                {cat.nome}
+              </button>
+            );
+          })}
         </div>
       </div>
-      {/* Carrossel Destaques */}
+{/* Seção Destaques da Casa */}
       {itensDestaque.length > 0 && categoriaAtiva === "todas" && !busca && (
-        <section className="pt-5 px-4">
-          <h2 className="text-sm font-black uppercase tracking-wider text-white mb-3 flex items-center gap-1.5">
-            <Flame className="w-4 h-4 text-amber-400" /> Populares da Casa
-          </h2>
-          <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-2">
+        <section className="px-4 pt-6 pb-2">
+          <div className="flex items-center justify-between mb-3.5">
+            <div className="flex items-center gap-3">
+              <h2 className="font-serif text-xl text-[#F5F0E6]">Destaques da Casa</h2>
+              <span className="h-[1px] w-12 bg-[#C5A059]/50" />
+            </div>
+            <span className="text-[10px] uppercase tracking-widest text-[#C5A059]">Seleção do Chef</span>
+          </div>
+
+          <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2">
             {itensDestaque.map((dest) => (
               <div
                 key={dest.id}
                 onClick={() => abrirModalPrato(dest)}
-                className="w-44 shrink-0 bg-[#141417] rounded-2xl border border-zinc-800/90 overflow-hidden cursor-pointer hover:border-zinc-700 transition"
+                className="w-72 sm:w-80 shrink-0 bg-[#12100E] rounded-2xl border border-[#C5A059]/25 hover:border-[#D4AF37]/70 overflow-hidden flex items-center cursor-pointer transition group"
               >
-                <div className="h-32 bg-zinc-900 relative">
+                <div className="w-28 h-32 bg-[#1A1714] shrink-0 overflow-hidden">
                   {dest.imagem_url ? (
-                    <img src={dest.imagem_url} alt={dest.nome} className="w-full h-full object-cover" />
+                    <img src={dest.imagem_url} alt={dest.nome} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-700">
-                      <UtensilsCrossed className="w-7 h-7" />
+                    <div className="w-full h-full flex items-center justify-center text-[#C5A059]/40">
+                      <UtensilsCrossed className="w-6 h-6" />
                     </div>
                   )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      adicionarRapido(dest);
-                    }}
-                    className="absolute bottom-2 right-2 w-7 h-7 rounded-full text-white shadow-lg flex items-center justify-center"
-                    style={{ backgroundColor: corPrimaria }}
-                  >
-                    <Plus className="w-4 h-4 stroke-[3]" />
-                  </button>
                 </div>
-                <div className="p-3">
-                  <h3 className="font-bold text-xs text-white line-clamp-1">{dest.nome}</h3>
-                  <p className="font-extrabold text-sm mt-1" style={{ color: corPrimaria }}>
-                    R$ {Number(dest.preco).toFixed(2).replace(".", ",")}
-                  </p>
+                <div className="p-3.5 flex-1 flex flex-col justify-between h-32">
+                  <div>
+                    <h3 className="font-serif text-base text-[#F5F0E6] line-clamp-1">{dest.nome}</h3>
+                    <p className="text-[11px] text-[#A89F91] line-clamp-2 mt-1 font-light">
+                      {dest.descricao || "Preparo exclusivo da casa."}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-2">
+                    <span className="text-sm font-semibold text-[#D4AF37]">
+                      R$ {Number(dest.preco).toFixed(2).replace(".", ",")}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        adicionarRapido(dest);
+                      }}
+                      className="border border-[#C5A059]/50 hover:bg-[#D4AF37] hover:text-[#090807] text-[#E5D3B3] text-[11px] font-semibold px-3 py-1 rounded-full transition"
+                    >
+                      + Adicionar
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -438,158 +440,253 @@ export default function CardapioDigitalMesa() {
         </section>
       )}
 
-      {/* Lista de Pratos */}
-      <main className="p-4 space-y-3">
+      {/* Título Editorial da Seção Atual */}
+      <div className="px-4 pt-6 pb-2">
+        <div className="flex items-center gap-3">
+          <h2 className="font-serif text-2xl text-[#F5F0E6]">
+            {categoriaSelecionadaObj ? categoriaSelecionadaObj.nome : "Nosso Cardápio"}
+          </h2>
+          <span className="h-[1px] flex-1 bg-gradient-to-r from-[#C5A059]/50 to-transparent" />
+        </div>
+        <p className="text-xs text-[#A89F91] italic mt-0.5 font-light">
+          Para começar e apreciar cada detalhe preparado na hora
+        </p>
+      </div>
+
+      {/* Lista de Pratos Estilo Alta Gastronomia */}
+      <main className="px-4 py-3 space-y-3.5">
         {itensFiltrados.length === 0 ? (
-          <div className="text-center py-16 text-zinc-500 text-sm">Nenhum item encontrado.</div>
+          <div className="text-center py-16 text-[#6E665C] text-sm font-serif">
+            Nenhum prato encontrado nesta seleção.
+          </div>
         ) : (
           itensFiltrados.map((item) => (
             <div
               key={item.id}
               onClick={() => abrirModalPrato(item)}
-              className="bg-[#141417] rounded-2xl p-3.5 border border-zinc-800/80 hover:border-zinc-700 transition flex justify-between gap-3.5 cursor-pointer"
+              className="bg-[#12100E] hover:bg-[#161310] rounded-2xl p-3 border border-[#C5A059]/20 hover:border-[#D4AF37]/60 transition flex items-center gap-3.5 cursor-pointer group"
             >
-              <div className="flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="font-bold text-white text-base leading-snug">{item.nome}</h3>
-                  {item.descricao && (
-                    <p className="text-xs text-zinc-400 mt-1 line-clamp-2 leading-relaxed">{item.descricao}</p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-3 mt-3">
-                  <span className="font-extrabold text-base" style={{ color: corPrimaria }}>
-                    R$ {Number(item.preco).toFixed(2).replace(".", ",")}
-                  </span>
-                  {item.tempo_preparo_minutos && (
-                    <span className="flex items-center gap-1 text-[11px] text-zinc-500 font-medium">
-                      <Clock className="w-3 h-3" /> {item.tempo_preparo_minutos} min
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-zinc-900 shrink-0">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-[#1A1714] shrink-0 border border-zinc-800/70">
                 {item.imagem_url ? (
-                  <img src={item.imagem_url} alt={item.nome} className="w-full h-full object-cover" />
+                  <img src={item.imagem_url} alt={item.nome} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-zinc-700">
+                  <div className="w-full h-full flex items-center justify-center text-[#C5A059]/30">
                     <UtensilsCrossed className="w-7 h-7" />
                   </div>
                 )}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    adicionarRapido(item);
-                  }}
-                  aria-label="Adicionar rápido"
-                  className="absolute bottom-1.5 right-1.5 w-8 h-8 rounded-full text-white shadow-lg flex items-center justify-center active:scale-90 transition"
-                  style={{ backgroundColor: corPrimaria }}
-                >
-                  <Plus className="w-4 h-4 stroke-[3]" />
-                </button>
+              </div>
+
+              <div className="flex-1 min-w-0 flex flex-col justify-between h-24 sm:h-28 py-0.5">
+                <div>
+                  <h3 className="font-serif text-base sm:text-lg text-[#F5F0E6] leading-snug line-clamp-1">{item.nome}</h3>
+                  {item.descricao && (
+                    <p className="text-xs text-[#A89F91] mt-1 line-clamp-2 leading-relaxed font-light">{item.descricao}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2">
+                  <div>
+                    <span className="text-base font-semibold text-[#D4AF37]">
+                      R$ {Number(item.preco).toFixed(2).replace(".", ",")}
+                    </span>
+                    {item.tempo_preparo_minutos && (
+                      <span className="ml-2.5 inline-flex items-center gap-1 text-[10px] text-[#6E665C]">
+                        <Clock className="w-3 h-3" /> {item.tempo_preparo_minutos}m
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      adicionarRapido(item);
+                    }}
+                    className="border border-[#C5A059]/55 hover:border-[#D4AF37] bg-[#181511] hover:bg-[#D4AF37] text-[#F5F0E6] hover:text-[#090807] text-xs font-medium px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition shrink-0"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5 text-[#D4AF37] group-hover:text-current" /> Adicionar
+                  </button>
+                </div>
               </div>
             </div>
           ))
         )}
       </main>
+      {/* Barra Inferior Fixa Estilo App Nativo (Início, Cardápio, Pedidos, Carrinho) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 max-w-2xl mx-auto bg-[#0D0B09]/95 backdrop-blur-lg border-t border-[#C5A059]/25 px-4 py-2.5 flex items-center justify-between gap-2">
+        <a
+          href="#topo-menu"
+          onClick={() => setAbaAberta("nenhuma")}
+          className="flex flex-col items-center justify-center px-3 py-1 text-[#A89F91] hover:text-[#D4AF37] transition"
+        >
+          <Home className="w-4 h-4 text-[#D4AF37]" />
+          <span className="text-[10px] mt-1 tracking-wide">Início</span>
+        </a>
 
-      {/* Barra Inferior Flutuante */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 p-3 max-w-2xl mx-auto">
-        {qtdTotalSacola > 0 ? (
-          <button
-            onClick={() => setAbaAberta("sacola")}
-            className="w-full text-white rounded-2xl p-4 shadow-2xl flex items-center justify-between font-bold transition"
-            style={{ backgroundColor: corPrimaria }}
-          >
-            <span className="flex items-center gap-2.5">
-              <span className="bg-black/25 px-2.5 py-0.5 rounded-lg text-sm font-black">{qtdTotalSacola}</span>
-              <span>Ver Seu Carrinho</span>
-            </span>
-            <span className="text-base font-black">R$ {totalSacola.toFixed(2).replace(".", ",")}</span>
-          </button>
-        ) : pedidosMesa.length > 0 ? (
-          <div className="flex gap-2">
-            <button
-              onClick={() => setAbaAberta("comanda")}
-              className="flex-1 bg-[#141417] border border-zinc-700 text-white rounded-2xl py-3.5 px-4 shadow-xl flex items-center justify-between text-sm font-bold"
-            >
-              <span className="flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-amber-400" /> Acompanhar Pedido
+        <a
+          href="#secao-cardapio"
+          onClick={() => setAbaAberta("nenhuma")}
+          className="flex flex-col items-center justify-center px-3 py-1 text-[#A89F91] hover:text-[#D4AF37] transition"
+        >
+          <LayoutGrid className="w-4 h-4" />
+          <span className="text-[10px] mt-1 tracking-wide">Cardápio</span>
+        </a>
+
+        <button
+          onClick={() => setAbaAberta("comanda")}
+          className="flex flex-col items-center justify-center px-3 py-1 text-[#A89F91] hover:text-[#D4AF37] transition relative"
+        >
+          <Receipt className="w-4 h-4" />
+          <span className="text-[10px] mt-1 tracking-wide">Pedidos</span>
+          {pedidosMesa.length > 0 && (
+            <span className="absolute top-0.5 right-2 w-2 h-2 rounded-full bg-[#D4AF37]" />
+          )}
+        </button>
+
+        <button
+          onClick={() => setAbaAberta("sacola")}
+          className="bg-gradient-to-r from-[#C5A059] to-[#D4AF37] text-[#090807] font-bold px-4 py-2.5 rounded-xl flex items-center gap-2.5 shadow-lg shadow-[#C5A059]/15 transition active:scale-95"
+        >
+          <div className="relative">
+            <ShoppingBag className="w-4 h-4" />
+            {qtdTotalSacola > 0 && (
+              <span className="absolute -top-2 -right-2 bg-[#090807] text-[#D4AF37] text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center">
+                {qtdTotalSacola}
               </span>
-              <span>R$ {totalComanda.toFixed(2).replace(".", ",")}</span>
-            </button>
-            <button
-              onClick={pedirConta}
-              className="bg-emerald-600 text-white rounded-2xl px-4 py-3.5 shadow-xl text-xs font-extrabold flex items-center gap-1.5"
-            >
-              <BellRing className="w-4 h-4" /> Fechar Conta
-            </button>
+            )}
           </div>
-        ) : null}
-      </div>
+          <span className="text-xs tracking-tight">
+            {totalSacola > 0 ? `R$ ${totalSacola.toFixed(2).replace(".", ",")}` : "Sacola"}
+          </span>
+        </button>
+      </nav>
 
-      {/* Modal Wi-Fi */}
-      {abaAberta === "wifi" && config?.wifi_nome && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#141417] border border-zinc-800 w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl text-white">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto">
-              <Wifi className="w-6 h-6" />
+      {/* Modal Informações & Redes Sociais da Casa */}
+      {abaAberta === "info" && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#12100E] border border-[#C5A059]/35 w-full max-w-sm rounded-3xl p-6 space-y-5 shadow-2xl text-[#F5F0E6]">
+            <div className="flex justify-between items-center border-b border-[#C5A059]/15 pb-3">
+              <h2 className="font-serif text-xl">{config?.nome_restaurante || "Sobre a Casa"}</h2>
+              <button onClick={() => setAbaAberta("nenhuma")} className="p-1.5 rounded-full bg-zinc-900 text-[#A89F91]">
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <h2 className="text-lg font-black">Wi-Fi Grátis</h2>
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-2 text-left text-sm">
-              <p><span className="text-zinc-400">Rede:</span> <strong>{config.wifi_nome}</strong></p>
+
+            <div className="space-y-3 text-xs">
+              {config?.endereco && (
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-[#181512] border border-zinc-800/80">
+                  <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                  <span className="text-[#C2B9AC]">{config.endereco}</span>
+                </div>
+              )}
+              {config?.instagram && (
+                <a
+                  href={`https://instagram.com/${config.instagram.replace("@", "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between p-3 rounded-xl bg-[#181512] border border-zinc-800/80 hover:border-[#D4AF37]"
+                >
+                  <span className="flex items-center gap-2.5 font-medium">
+                    <Globe className="w-4 h-4 text-[#D4AF37]" /> Instagram ({config.instagram})
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#6E665C]" />
+                </a>
+              )}
+              {config?.whatsapp && (
+                <a
+                  href={`https://wa.me/${config.whatsapp.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between p-3 rounded-xl bg-[#181512] border border-zinc-800/80 hover:border-[#D4AF37]"
+                >
+                  <span className="flex items-center gap-2.5 font-medium">
+                    <Phone className="w-4 h-4 text-[#D4AF37]" /> Falar no WhatsApp
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#6E665C]" />
+                </a>
+              )}
+              {config?.link_avaliacao && (
+                <a
+                  href={config.link_avaliacao}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between p-3 rounded-xl bg-[#181512] border border-[#C5A059]/35 hover:border-[#D4AF37]"
+                >
+                  <span className="flex items-center gap-2.5 font-medium text-[#E5D3B3]">
+                    <Star className="w-4 h-4 text-[#D4AF37]" /> Avaliar nossa Experiência
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#D4AF37]" />
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Wi-Fi Exclusivo */}
+      {abaAberta === "wifi" && config?.wifi_nome && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#12100E] border border-[#C5A059]/35 w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+            <div className="w-12 h-12 rounded-full border border-[#D4AF37]/40 bg-[#1A1612] text-[#D4AF37] flex items-center justify-center mx-auto">
+              <Wifi className="w-5 h-5" />
+            </div>
+            <h2 className="font-serif text-xl text-[#F5F0E6]">Wi-Fi Cortesia</h2>
+            <div className="bg-[#181512] border border-zinc-800 rounded-2xl p-4 space-y-2 text-left text-xs">
+              <p className="text-[#A89F91]">Rede: <strong className="text-[#F5F0E6]">{config.wifi_nome}</strong></p>
               {config.wifi_senha && (
-                <p><span className="text-zinc-400">Senha:</span> <strong>{config.wifi_senha}</strong></p>
+                <p className="text-[#A89F91]">Senha: <strong className="text-[#E5D3B3]">{config.wifi_senha}</strong></p>
               )}
             </div>
             {config.wifi_senha && (
               <button
                 onClick={copiarWifi}
-                className="w-full text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-sm"
-                style={{ backgroundColor: corPrimaria }}
+                className="w-full bg-gradient-to-r from-[#C5A059] to-[#D4AF37] text-[#090807] font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-xs uppercase tracking-wider"
               >
                 {wifiCopiado ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {wifiCopiado ? "Senha Copiada!" : "Copiar Senha"}
+                {wifiCopiado ? "Senha Copiada" : "Copiar Senha"}
               </button>
             )}
-            <button onClick={() => setAbaAberta("nenhuma")} className="text-xs font-bold text-zinc-500 pt-1">
+            <button onClick={() => setAbaAberta("nenhuma")} className="text-xs text-[#6E665C] hover:text-[#A89F91]">
               Fechar
             </button>
           </div>
         </div>
-      )}{/* Modal Detalhes do Prato */}
+      )}
+
+      {/* Modal Detalhes do Prato + Adicionais */}
       {itemModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center">
-          <div className="bg-[#141417] border border-zinc-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col text-white">
-            <div className="relative h-56 bg-zinc-900 shrink-0">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-end sm:items-center justify-center">
+          <div className="bg-[#12100E] border border-[#C5A059]/30 w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+            <div className="relative h-60 bg-[#1A1714] shrink-0">
               {itemModal.imagem_url ? (
                 <img src={itemModal.imagem_url} alt={itemModal.nome} className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-zinc-700">
+                <div className="w-full h-full flex items-center justify-center text-[#C5A059]/30">
                   <UtensilsCrossed className="w-12 h-12" />
                 </div>
               )}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#12100E] via-transparent to-black/30" />
               <button
                 onClick={() => setItemModal(null)}
-                className="absolute top-4 right-4 bg-black/70 border border-zinc-700 p-2 rounded-full text-white"
+                className="absolute top-4 right-4 bg-[#090807]/80 border border-[#C5A059]/35 p-2 rounded-full text-[#F5F0E6]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-5 space-y-4 overflow-y-auto">
+            <div className="p-6 space-y-5 overflow-y-auto">
               <div>
-                <h2 className="text-2xl font-black text-white">{itemModal.nome}</h2>
-                {itemModal.descricao && <p className="text-sm text-zinc-400 mt-1">{itemModal.descricao}</p>}
-                <p className="text-xl font-extrabold mt-2" style={{ color: corPrimaria }}>
+                <h2 className="font-serif text-2xl text-[#F5F0E6]">{itemModal.nome}</h2>
+                {itemModal.descricao && (
+                  <p className="text-xs text-[#A89F91] mt-1.5 leading-relaxed font-light">{itemModal.descricao}</p>
+                )}
+                <p className="text-xl font-semibold text-[#D4AF37] mt-2.5">
                   R$ {Number(itemModal.preco).toFixed(2).replace(".", ",")}
                 </p>
               </div>
 
               {adicionaisDoPratoModal.length > 0 && (
-                <div className="space-y-2 border-t border-zinc-800 pt-3">
-                  <p className="text-xs font-extrabold uppercase text-zinc-400">Adicionais</p>
+                <div className="space-y-2 border-t border-[#C5A059]/15 pt-4">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#C5A059]">Personalize seu Prato</p>
                   {adicionaisDoPratoModal.map((adic) => {
                     const marcado = adicionaisSelecionados.some((a) => a.id === adic.id);
                     return (
@@ -597,11 +694,11 @@ export default function CardapioDigitalMesa() {
                         key={adic.id}
                         onClick={() => alternarAdicional(adic)}
                         className={`flex justify-between items-center p-3 rounded-xl border cursor-pointer transition ${
-                          marcado ? "border-white bg-zinc-800/80" : "border-zinc-800 bg-zinc-900/60"
+                          marcado ? "border-[#D4AF37] bg-[#1D1914]" : "border-zinc-800 bg-[#161411]"
                         }`}
                       >
-                        <span className="text-sm font-semibold text-zinc-200">{adic.nome}</span>
-                        <span className="text-xs font-extrabold" style={{ color: corPrimaria }}>
+                        <span className="text-xs font-medium text-[#F5F0E6]">{adic.nome}</span>
+                        <span className="text-xs font-semibold text-[#D4AF37]">
                           + R$ {Number(adic.preco).toFixed(2).replace(".", ",")}
                         </span>
                       </label>
@@ -611,33 +708,34 @@ export default function CardapioDigitalMesa() {
               )}
 
               <div>
-                <label className="block text-xs font-bold text-zinc-400 uppercase mb-1.5">Observações</label>
+                <label className="block text-[11px] font-bold uppercase tracking-widest text-[#A89F91] mb-1.5">
+                  Observações ao Chef
+                </label>
                 <textarea
                   rows={2}
                   value={obsModal}
                   onChange={(e) => setObsModal(e.target.value)}
-                  placeholder="Ex: Sem cebola, bem passado..."
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm text-white placeholder-zinc-600 outline-none"
+                  placeholder="Ex: Ponto da carne, retirar algum ingrediente..."
+                  className="w-full bg-[#161411] border border-zinc-800 focus:border-[#D4AF37] rounded-xl p-3 text-xs text-[#F5F0E6] placeholder-[#6E665C] outline-none"
                 />
               </div>
 
               <div className="flex items-center gap-3 pt-2">
-                <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 gap-3">
-                  <button onClick={() => setQtdModal(Math.max(1, qtdModal - 1))} className="p-1 text-zinc-400">
+                <div className="flex items-center bg-[#161411] border border-zinc-800 rounded-xl px-2.5 py-2 gap-3.5">
+                  <button onClick={() => setQtdModal(Math.max(1, qtdModal - 1))} className="p-1 text-[#A89F91]">
                     <Minus className="w-4 h-4" />
                   </button>
-                  <span className="font-black text-base w-5 text-center">{qtdModal}</span>
-                  <button onClick={() => setQtdModal(qtdModal + 1)} className="p-1 text-zinc-400">
+                  <span className="font-bold text-sm w-4 text-center text-[#F5F0E6]">{qtdModal}</span>
+                  <button onClick={() => setQtdModal(qtdModal + 1)} className="p-1 text-[#A89F91]">
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
 
                 <button
                   onClick={confirmarModal}
-                  className="flex-1 text-white font-extrabold py-3.5 rounded-xl shadow-lg flex items-center justify-between px-4"
-                  style={{ backgroundColor: corPrimaria }}
+                  className="flex-1 bg-gradient-to-r from-[#C5A059] to-[#D4AF37] text-[#090807] font-bold py-3.5 rounded-xl shadow-lg flex items-center justify-between px-4 text-xs uppercase tracking-wider"
                 >
-                  <span>Adicionar ao Carrinho</span>
+                  <span>Adicionar</span>
                   <span>R$ {((Number(itemModal.preco) + somaAdicsModal) * qtdModal).toFixed(2).replace(".", ",")}</span>
                 </button>
               </div>
@@ -646,117 +744,127 @@ export default function CardapioDigitalMesa() {
         </div>
       )}
 
-      {/* Drawer Carrinho */}
+      {/* Drawer Sacola */}
       {abaAberta === "sacola" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center">
-          <div className="bg-[#141417] border border-zinc-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] flex flex-col justify-between shadow-2xl text-white">
-            <div className="flex justify-between items-center border-b border-zinc-800 pb-3">
-              <h2 className="text-lg font-black flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5" style={{ color: corPrimaria }} /> Seu Carrinho
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-end sm:items-center justify-center">
+          <div className="bg-[#12100E] border border-[#C5A059]/35 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 max-h-[88vh] flex flex-col justify-between shadow-2xl">
+            <div className="flex justify-between items-center border-b border-[#C5A059]/15 pb-3.5">
+              <h2 className="font-serif text-xl text-[#F5F0E6] flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-[#D4AF37]" /> Seu Pedido
               </h2>
-              <button onClick={() => setAbaAberta("nenhuma")} className="p-1.5 bg-zinc-800 rounded-full text-zinc-300">
+              <button onClick={() => setAbaAberta("nenhuma")} className="p-1.5 bg-zinc-900 rounded-full text-[#A89F91]">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="overflow-y-auto py-4 space-y-3 flex-1">
-              {sacola.map((el) => (
-                <div key={el.uid} className="flex justify-between items-center bg-zinc-900/90 p-3 rounded-2xl border border-zinc-800">
-                  <div className="pr-2">
-                    <p className="font-bold text-sm text-white">{el.item.nome}</p>
-                    {el.adicionais?.length > 0 && (
-                      <p className="text-[11px] text-zinc-400 font-medium">
-                        + {el.adicionais.map((a: any) => a.nome).join(", ")}
-                      </p>
-                    )}
-                    {el.observacoes && <p className="text-xs text-amber-400 mt-0.5">Obs: {el.observacoes}</p>}
-                    <p className="text-xs font-extrabold mt-1" style={{ color: corPrimaria }}>
-                      R$ {(el.precoUnitarioFinal * el.quantidade).toFixed(2).replace(".", ",")}
-                    </p>
-                  </div>
+              {sacola.length === 0 ? (
+                <p className="text-center text-[#6E665C] text-xs py-12 font-serif">Sua sacola está vazia.</p>
+              ) : (
+                <>
+                  {sacola.map((el) => (
+                    <div key={el.uid} className="flex justify-between items-center bg-[#181512] p-3.5 rounded-2xl border border-zinc-800/80">
+                      <div className="pr-2">
+                        <p className="font-serif text-sm text-[#F5F0E6]">{el.item.nome}</p>
+                        {el.adicionais?.length > 0 && (
+                          <p className="text-[11px] text-[#C5A059] mt-0.5">
+                            + {el.adicionais.map((a: any) => a.nome).join(", ")}
+                          </p>
+                        )}
+                        {el.observacoes && <p className="text-[11px] text-amber-400/90 mt-0.5">Obs: {el.observacoes}</p>}
+                        <p className="text-xs font-semibold text-[#D4AF37] mt-1">
+                          R$ {(el.precoUnitarioFinal * el.quantidade).toFixed(2).replace(".", ",")}
+                        </p>
+                      </div>
 
-                  <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-1">
-                    <button onClick={() => alterarQtdSacola(el.uid, -1)} className="p-1 text-zinc-400">
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="text-xs font-black w-4 text-center">{el.quantidade}</span>
-                    <button onClick={() => alterarQtdSacola(el.uid, 1)} className="p-1 text-zinc-400">
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
+                      <div className="flex items-center gap-2 bg-[#090807] border border-zinc-800 rounded-xl px-2 py-1">
+                        <button onClick={() => alterarQtdSacola(el.uid, -1)} className="p-1 text-[#A89F91]">
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-xs font-bold w-4 text-center">{el.quantidade}</span>
+                        <button onClick={() => alterarQtdSacola(el.uid, 1)} className="p-1 text-[#A89F91]">
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="pt-2">
+                    <label className="block text-[10px] font-bold text-[#A89F91] uppercase tracking-widest mb-1.5">
+                      Observação geral (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={obsGeral}
+                      onChange={(e) => setObsGeral(e.target.value)}
+                      placeholder="Ex: Servir entradas primeiro..."
+                      className="w-full bg-[#161411] border border-zinc-800 rounded-xl p-3 text-xs text-[#F5F0E6] outline-none"
+                    />
                   </div>
+                </>
+              )}
+            </div>
+
+            {sacola.length > 0 && (
+              <div className="border-t border-[#C5A059]/15 pt-4 space-y-3">
+                <div className="flex justify-between font-serif text-lg text-[#F5F0E6]">
+                  <span>Total</span>
+                  <span className="text-[#D4AF37]">R$ {totalSacola.toFixed(2).replace(".", ",")}</span>
                 </div>
-              ))}
-
-              <div className="pt-2">
-                <label className="block text-xs font-bold text-zinc-400 uppercase mb-1">Observação geral (opcional)</label>
-                <input
-                  type="text"
-                  value={obsGeral}
-                  onChange={(e) => setObsGeral(e.target.value)}
-                  placeholder="Ex: Trazer talheres extras..."
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm text-white outline-none"
-                />
+                <button
+                  onClick={enviarPedido}
+                  disabled={enviando}
+                  className="w-full bg-gradient-to-r from-[#C5A059] to-[#D4AF37] text-[#090807] font-bold py-4 rounded-2xl shadow-lg text-xs uppercase tracking-[0.18em]"
+                >
+                  {enviando ? "Enviando..." : "Confirmar Pedido"}
+                </button>
               </div>
-            </div>
-
-            <div className="border-t border-zinc-800 pt-4 space-y-3">
-              <div className="flex justify-between font-black text-lg">
-                <span>Total</span>
-                <span>R$ {totalSacola.toFixed(2).replace(".", ",")}</span>
-              </div>
-              <button
-                onClick={enviarPedido}
-                disabled={enviando}
-                className="w-full text-white font-black py-4 rounded-2xl shadow-lg text-base"
-                style={{ backgroundColor: corPrimaria }}
-              >
-                {enviando ? "Enviando..." : "Finalizar Pedido →"}
-              </button>
-            </div>
+            )}
           </div>
         </div>
       )}
-
-      {/* Drawer Acompanhar Pedido com Timeline */}
+      {/* Drawer Acompanhar Pedidos */}
       {abaAberta === "comanda" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-end sm:items-center justify-center">
-          <div className="bg-[#141417] border border-zinc-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] flex flex-col justify-between shadow-2xl text-white">
-            <div className="flex justify-between items-center border-b border-zinc-800 pb-3">
-              <h2 className="text-lg font-black flex items-center gap-2">
-                <Receipt className="w-5 h-5" style={{ color: corPrimaria }} /> Acompanhe seu Pedido
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-end sm:items-center justify-center">
+          <div className="bg-[#12100E] border border-[#C5A059]/35 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 max-h-[88vh] flex flex-col justify-between shadow-2xl">
+            <div className="flex justify-between items-center border-b border-[#C5A059]/15 pb-3.5">
+              <h2 className="font-serif text-xl text-[#F5F0E6] flex items-center gap-2">
+                <Receipt className="w-5 h-5 text-[#D4AF37]" /> Comanda • Mesa {String(mesa.numero).padStart(2, "0")}
               </h2>
-              <button onClick={() => setAbaAberta("nenhuma")} className="p-1.5 bg-zinc-800 rounded-full text-zinc-300">
+              <button onClick={() => setAbaAberta("nenhuma")} className="p-1.5 bg-zinc-900 rounded-full text-[#A89F91]">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="overflow-y-auto py-4 space-y-4 flex-1">
               {pedidosMesa.length === 0 ? (
-                <p className="text-center text-zinc-500 text-sm py-10">Nenhum pedido enviado ainda.</p>
+                <p className="text-center text-[#6E665C] text-xs py-12 font-serif">Nenhum pedido realizado ainda.</p>
               ) : (
                 pedidosMesa.map((ped, idx) => {
                   const passo = ped.status === "novo" ? 1 : ped.status === "em_preparo" ? 2 : ped.status === "pronto" ? 3 : 4;
                   return (
-                    <div key={ped.id} className="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div key={ped.id} className="bg-[#181512] border border-zinc-800/90 rounded-2xl p-4 space-y-3">
                       <div className="flex justify-between items-center">
-                        <span className="text-xs font-black text-white">Pedido #{pedidosMesa.length - idx}</span>
-                        <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <span className="font-serif text-sm text-[#F5F0E6]">Pedido #{pedidosMesa.length - idx}</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
                           {ped.status.replace("_", " ")}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold pt-1">
-                        <div className={`p-1.5 rounded-lg ${passo >= 1 ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-800 text-zinc-500"}`}>Recebido</div>
-                        <div className={`p-1.5 rounded-lg ${passo >= 2 ? "bg-amber-500/20 text-amber-300" : "bg-zinc-800 text-zinc-500"}`}>Preparando</div>
-                        <div className={`p-1.5 rounded-lg ${passo >= 3 ? "bg-blue-500/20 text-blue-300" : "bg-zinc-800 text-zinc-500"}`}>Pronto</div>
-                        <div className={`p-1.5 rounded-lg ${passo >= 4 ? "bg-purple-500/20 text-purple-300" : "bg-zinc-800 text-zinc-500"}`}>Entregue</div>
+                      <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-medium">
+                        <div className={`p-1.5 rounded-lg border ${passo >= 1 ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#F5F0E6]" : "border-zinc-800 text-zinc-600"}`}>Recebido</div>
+                        <div className={`p-1.5 rounded-lg border ${passo >= 2 ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#F5F0E6]" : "border-zinc-800 text-zinc-600"}`}>Preparando</div>
+                        <div className={`p-1.5 rounded-lg border ${passo >= 3 ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#F5F0E6]" : "border-zinc-800 text-zinc-600"}`}>Pronto</div>
+                        <div className={`p-1.5 rounded-lg border ${passo >= 4 ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#F5F0E6]" : "border-zinc-800 text-zinc-600"}`}>Servido</div>
                       </div>
 
-                      <ul className="space-y-1 text-xs text-zinc-400 border-t border-zinc-800 pt-2">
+                      <ul className="space-y-1.5 text-xs text-[#A89F91] border-t border-zinc-800/80 pt-2.5">
                         {ped.itens_pedido?.map((ip: any) => (
                           <li key={ip.id} className="flex justify-between">
                             <span>{ip.quantidade}x {ip.itens_cardapio?.nome}</span>
-                            <span className="font-semibold text-zinc-200">R$ {(ip.quantidade * Number(ip.preco_unitario)).toFixed(2).replace(".", ",")}</span>
+                            <span className="font-semibold text-[#E5D3B3]">
+                              R$ {(ip.quantidade * Number(ip.preco_unitario)).toFixed(2).replace(".", ",")}
+                            </span>
                           </li>
                         ))}
                       </ul>
@@ -767,16 +875,16 @@ export default function CardapioDigitalMesa() {
             </div>
 
             {pedidosMesa.length > 0 && (
-              <div className="border-t border-zinc-800 pt-4 space-y-3">
-                <div className="flex justify-between font-black text-lg">
-                  <span>Consumo Total</span>
-                  <span>R$ {totalComanda.toFixed(2).replace(".", ",")}</span>
+              <div className="border-t border-[#C5A059]/15 pt-4 space-y-3">
+                <div className="flex justify-between font-serif text-lg text-[#F5F0E6]">
+                  <span>Consumo da Mesa</span>
+                  <span className="text-[#D4AF37]">R$ {totalComanda.toFixed(2).replace(".", ",")}</span>
                 </div>
                 <button
                   onClick={pedirConta}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 rounded-2xl shadow-lg flex items-center justify-center gap-2 text-sm"
+                  className="w-full border border-[#D4AF37] bg-[#D4AF37]/15 hover:bg-[#D4AF37] text-[#F5F0E6] hover:text-[#090807] font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 text-xs uppercase tracking-widest transition"
                 >
-                  <BellRing className="w-4 h-4" /> Chamar Garçom para Fechar Conta
+                  <BellRing className="w-4 h-4" /> Solicitar Fechamento da Conta
                 </button>
               </div>
             )}

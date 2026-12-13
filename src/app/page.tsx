@@ -1,111 +1,124 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { QrCode, SmartphoneNfc, Lock, UtensilsCrossed, ShieldCheck, LayoutDashboard } from "lucide-react";
+import { QrCode, Lock, Sparkles, Utensils } from "lucide-react";
 
-export default function PaginaInicial() {
+export default function Home() {
   const [config, setConfig] = useState<any>(null);
   const [logado, setLogado] = useState(false);
 
   useEffect(() => {
-    async function carregarDados() {
-      const { data } = await supabase.from("configuracoes").select("*").limit(1).single();
-      if (data) setConfig(data);
+    supabase
+      .from("configuracoes")
+      .select("*")
+      .limit(1)
+      .single()
+      .then(({ data }) => {
+        if (data) setConfig(data);
+      });
 
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) setLogado(true);
-    }
-    carregarDados();
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setLogado(!!session);
+    });
   }, []);
 
-  const corPrimaria = config?.cor_primaria || "#ea580c";
+  const banner = config?.capa_url || config?.banner_url;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-6 relative overflow-hidden">
-      <div
-        className="absolute -top-40 left-1/2 -translate-x-1/2 w-[500px] h-[500px] rounded-full blur-[140px] opacity-20 pointer-events-none"
-        style={{ backgroundColor: corPrimaria }}
-      />
+    <div className="min-h-screen bg-[#090807] text-[#F5F0E6] flex flex-col justify-between relative overflow-hidden">
+      {/* Fundo Gastronômico Sutil */}
+      {banner ? (
+        <img
+          src={banner}
+          alt="Ambiente"
+          className="absolute inset-0 w-full h-full object-cover opacity-20 scale-105 pointer-events-none"
+        />
+      ) : (
+        <div
+          className="absolute inset-0 opacity-30 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 15%, rgba(197, 160, 89, 0.22), transparent 65%)",
+          }}
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#090807]/80 via-[#090807]/90 to-[#090807] pointer-events-none" />
 
-      <header className="max-w-4xl w-full mx-auto flex justify-between items-center z-10 pt-2">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg"
-            style={{ backgroundColor: corPrimaria }}
-          >
-            <UtensilsCrossed className="w-5 h-5" />
+      {/* Cabeçalho Minimalista */}
+      <header className="relative z-10 w-full max-w-5xl mx-auto px-6 py-6 flex justify-between items-center border-b border-[#C5A059]/15">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full border border-[#C5A059]/50 bg-[#12100E] flex items-center justify-center text-[#D4AF37]">
+            <Utensils className="w-4 h-4" />
           </div>
-          <span className="font-black text-lg tracking-tight text-white">
-            {config?.nome_restaurante || "MesaSmart"}
-          </span>
+          <div>
+            <span className="font-serif text-lg tracking-wider uppercase text-[#F5F0E6] block leading-none">
+              {config?.nome_restaurante || "Alta Gastronomia"}
+            </span>
+            <span className="text-[10px] tracking-[0.25em] uppercase text-[#C5A059]">
+              Restaurante & Lounge
+            </span>
+          </div>
         </div>
 
         <Link
           href={logado ? "/admin" : "/login"}
-          className="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl transition"
+          className="border border-[#C5A059]/35 hover:border-[#D4AF37] bg-[#12100E]/80 backdrop-blur-md text-[#E5D3B3] px-4 py-2 rounded-full text-xs font-medium tracking-wider uppercase flex items-center gap-2 transition"
         >
-          {logado ? (
-            <>
-              <LayoutDashboard className="w-3.5 h-3.5" style={{ color: corPrimaria }} />
-              Painel
-            </>
-          ) : (
-            <>
-              <Lock className="w-3.5 h-3.5" style={{ color: corPrimaria }} />
-              Área Restrita
-            </>
-          )}
+          <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
+          {logado ? "Painel" : "Acesso Equipe"}
         </Link>
       </header>
 
-      <main className="max-w-lg w-full mx-auto text-center space-y-6 z-10 my-auto py-12">
-        <div className="inline-flex items-center gap-2 bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-300">
-          <SmartphoneNfc className="w-4 h-4" style={{ color: corPrimaria }} />
-          Atendimento Digital na Mesa
+      {/* Conteúdo Central Editorial */}
+      <main className="relative z-10 max-w-xl mx-auto px-6 text-center space-y-7 my-auto py-12">
+        <div className="inline-flex items-center gap-2 border border-[#C5A059]/30 bg-[#12100E]/90 px-4 py-1.5 rounded-full text-[11px] tracking-[0.2em] uppercase text-[#D4AF37]">
+          <Sparkles className="w-3.5 h-3.5" /> Experiência Digital na Mesa
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-          {config?.nome_restaurante || "Bem-vindo ao nosso restaurante"}
-        </h1>
+        <div className="space-y-3">
+          <h1 className="font-serif text-4xl sm:text-6xl font-normal tracking-tight text-[#F5F0E6] leading-[1.1]">
+            {config?.nome_restaurante || "Sabores que Fazem História"}
+          </h1>
+          <div className="flex items-center justify-center gap-3 py-1">
+            <span className="h-[1px] w-12 bg-gradient-to-r from-transparent to-[#C5A059]" />
+            <span className="w-1.5 h-1.5 rotate-45 border border-[#D4AF37]" />
+            <span className="h-[1px] w-12 bg-gradient-to-l from-transparent to-[#C5A059]" />
+          </div>
+          <p className="text-sm sm:text-base text-[#A89F91] max-w-md mx-auto leading-relaxed font-light">
+            {config?.slogan ||
+              "Ingredientes selecionados, preparo artesanal e atendimento exclusivo diretamente da sua mesa."}
+          </p>
+        </div>
 
-        <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
-          {config?.slogan ||
-            "Faça seus pedidos diretamente pelo celular sem precisar esperar, acompanhe o preparo em tempo real e peça a conta com um toque."}
-        </p>
-
-        <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-6 text-left space-y-4 shadow-xl">
-          <div className="flex items-start gap-4">
-            <div
-              className="p-3 rounded-2xl shrink-0 text-white"
-              style={{ backgroundColor: corPrimaria }}
-            >
-              <QrCode className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="font-bold text-white text-base">Está sentado em uma mesa?</h2>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Aponte a câmera do seu celular para o <strong>QR Code</strong> ou encoste o aparelho na tag <strong>NFC</strong> da plaqueta sobre a sua mesa para abrir o cardápio.
-              </p>
-            </div>
+        {/* Cartão de Instrução QR / NFC */}
+        <div className="bg-[#12100E]/90 border border-[#C5A059]/25 rounded-2xl p-6 text-left flex items-center gap-4 shadow-2xl">
+          <div className="w-12 h-12 rounded-xl border border-[#C5A059]/40 bg-[#1A1612] flex items-center justify-center text-[#D4AF37] shrink-0">
+            <QrCode className="w-6 h-6" />
+          </div>
+          <div>
+            <h2 className="font-serif text-base text-[#F5F0E6]">
+              Está acomodado em uma mesa?
+            </h2>
+            <p className="text-xs text-[#A89F91] mt-1 leading-relaxed">
+              Aponte a câmera do seu celular para o <strong className="text-[#E5D3B3]">QR Code</strong> ou encoste o aparelho na tag <strong className="text-[#E5D3B3]">NFC</strong> sobre a mesa para abrir o cardápio.
+            </p>
           </div>
         </div>
 
         <div className="pt-2">
           <Link
             href={logado ? "/admin" : "/login"}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 text-white font-extrabold text-sm px-8 py-4 rounded-2xl shadow-lg transition hover:opacity-95"
-            style={{ backgroundColor: corPrimaria }}
+            className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#C5A059] to-[#D4AF37] hover:brightness-110 text-[#090807] font-bold text-xs uppercase tracking-[0.18em] px-8 py-4 rounded-full shadow-lg shadow-[#C5A059]/15 transition"
           >
-            {logado ? <LayoutDashboard className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
-            {logado ? "Ir para o Painel Gerencial" : "Entrar como Equipe / Gestão"}
+            {logado ? "Acessar Gestão do Restaurante" : "Entrar como Equipe / Gestão"}
           </Link>
         </div>
       </main>
 
-      <footer className="max-w-4xl w-full mx-auto text-center text-xs text-slate-600 pb-2 z-10">
-        Sistema de Autoatendimento & Gestão de Salão
+      {/* Rodapé Discreto */}
+      <footer className="relative z-10 text-center py-5 border-t border-[#C5A059]/10 text-[11px] tracking-widest uppercase text-[#6E665C]">
+        Cardápio Digital Exclusivo • Atendimento Inteligente
       </footer>
     </div>
   );

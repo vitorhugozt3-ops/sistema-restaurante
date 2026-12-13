@@ -8,7 +8,7 @@ import { Volume2, VolumeX, ChefHat, Clock, Flame, CheckCircle2, ArrowLeft, Play,
 export default function PainelCozinha() {
   const [pedidos, setPedidos] = useState<any[]>([]);
   const [somAtivo, setSomAtivo] = useState(true);
-  const [agora, setAgora] = useState(Date.now());
+  const [agora, setAgora] = useState(0);
   const pedidosIdsRef = useRef<Set<string>>(new Set());
 
   const tocarCampainha = () => {
@@ -48,6 +48,7 @@ export default function PainelCozinha() {
   };
 
   useEffect(() => {
+    setAgora(Date.now());
     carregarPedidos(false);
     const timer = setInterval(() => setAgora(Date.now()), 15000);
 
