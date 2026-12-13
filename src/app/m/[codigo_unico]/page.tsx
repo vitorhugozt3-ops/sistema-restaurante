@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
   Search, Plus, Minus, ShoppingBag, Receipt, BellRing,
-  Clock, X, CheckCircle2, ChefHat, Sparkles, UtensilsCrossed
+  Clock, X, CheckCircle2, ChefHat, Sparkles, UtensilsCrossed,
+  Wifi, Globe, Phone, MapPin, Star, Copy, Check
 } from "lucide-react";
 
 export default function CardapioDigitalMesa() {
@@ -16,6 +17,7 @@ export default function CardapioDigitalMesa() {
   const [mesa, setMesa] = useState<any>(null);
   const [categorias, setCategorias] = useState<any[]>([]);
   const [itens, setItens] = useState<any[]>([]);
+  const [adicionaisLista, setAdicionaisLista] = useState<any[]>([]);
   const [pedidosMesa, setPedidosMesa] = useState<any[]>([]);
   const [carregando, setCarregando] = useState(true);
 
@@ -27,12 +29,15 @@ export default function CardapioDigitalMesa() {
   const [itemModal, setItemModal] = useState<any>(null);
   const [qtdModal, setQtdModal] = useState(1);
   const [obsModal, setObsModal] = useState("");
+  const [adicionaisSelecionados, setAdicionaisSelecionados] = useState<any[]>([]);
 
-  const [abaAberta, setAbaAberta] = useState<"nenhuma" | "sacola" | "comanda">("nenhuma");
+  const [abaAberta, setAbaAberta] = useState<"nenhuma" | "sacola" | "comanda" | "wifi">("nenhuma");
+  const [wifiCopiado, setWifiCopiado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [avisoToast, setAvisoToast] = useState("");
 
   const corPrimaria = config?.cor_primaria || "#ea580c";
+  const bannerTopo = config?.capa_url || config?.banner_url;
 
   const mostrarToast = (msg: string) => {
     setAvisoToast(msg);
@@ -42,11 +47,12 @@ export default function CardapioDigitalMesa() {
   const carregarDados = async () => {
     if (!codigoUnico) return;
 
-    const [{ data: cfg }, { data: mesaData }, { data: cats }, { data: pratos }] = await Promise.all([
+    const [{ data: cfg }, { data: mesaData }, { data: cats }, { data: pratos }, { data: adics }] = await Promise.all([
       supabase.from("configuracoes").select("*").limit(1).single(),
       supabase.from("mesas").select("*").eq("codigo_unico", codigoUnico).single(),
       supabase.from("categorias").select("*").order("ordem", { ascending: true }),
       supabase.from("itens_cardapio").select("*").eq("disponivel", true).order("nome"),
+      supabase.from("adicionais").select("*").order("nome"),
     ]);
 
     if (cfg) setConfig(cfg);
@@ -56,13 +62,14 @@ export default function CardapioDigitalMesa() {
     }
     if (cats) setCategorias(cats);
     if (pratos) setItens(pratos);
+    if (adics) setAdicionaisLista(adics);
     setCarregando(false);
   };
 
   const carregarComanda = async (mesaId: string) => {
     const { data } = await supabase
       .from("pedidos")
-      .select("*, itens_pedido(id, quantidade, preco_unitario, observacoes, itens_cardapio(nome))")
+      .select("*, itens_pedido(id, quantidade, preco_unitario, observacoes, adicionais_json, itens_cardapio(nome))")
       .eq("mesa_id", mesaId)
       .not("status", "in", '("pago","cancelado")')
       .order("criado_em", { ascending: false });
@@ -88,6 +95,8 @@ export default function CardapioDigitalMesa() {
     };
   }, [mesa?.id]);
 
+  const itensDestaque = useMemo(() => itens.filter((i) => i.destaque), [itens]);
+
   const itensFiltrados = useMemo(() => {
     return itens.filter((item) => {
       const bateCategoria = categoriaAtiva === "todas" || item.categoria_id === categoriaAtiva;
@@ -98,29 +107,55 @@ export default function CardapioDigitalMesa() {
     });
   }, [itens, categoriaAtiva, busca]);
 
+  const abrirModalPrato = (item: any) => {
+    setItemModal(item);
+    setQtdModal(1);
+    setObsModal("");
+    setAdicionaisSelecionados([]);
+  };
+
+  const alternarAdicional = (adic: any) => {
+    setAdicionaisSelecionados((prev) =>
+      prev.some((a) => a.id === adic.id) ? prev.filter((a) => a.id !== adic.id) : [...prev, adic]
+    );
+  };
+
   const adicionarRapido = (item: any) => {
+    const temAdicionais = adicionaisLista.some((a) => a.item_id === item.id);
+    if (temAdicionais) {
+      abrirModalPrato(item);
+      return;
+    }
     setSacola((prev) => {
-      const idx = prev.findIndex((i) => i.item.id === item.id && !i.observacoes);
+      const idx = prev.findIndex((i) => i.item.id === item.id && !i.observacoes && i.adicionais.length === 0);
       if (idx > -1) {
         const copia = [...prev];
         copia[idx].quantidade += 1;
         return copia;
       }
-      return [...prev, { uid: crypto.randomUUID(), item, quantidade: 1, observacoes: "" }];
+      return [...prev, { uid: crypto.randomUUID(), item, quantidade: 1, observacoes: "", adicionais: [], precoUnitarioFinal: Number(item.preco) }];
     });
     mostrarToast(`+1 ${item.nome} na sacola`);
   };
 
   const confirmarModal = () => {
     if (!itemModal) return;
+    const somaAdicionais = adicionaisSelecionados.reduce((acc, a) => acc + Number(a.preco), 0);
+    const precoUnitarioFinal = Number(itemModal.preco) + somaAdicionais;
+
     setSacola((prev) => [
       ...prev,
-      { uid: crypto.randomUUID(), item: itemModal, quantidade: qtdModal, observacoes: obsModal.trim() },
+      {
+        uid: crypto.randomUUID(),
+        item: itemModal,
+        quantidade: qtdModal,
+        observacoes: obsModal.trim(),
+        adicionais: adicionaisSelecionados,
+        precoUnitarioFinal,
+      },
     ]);
     mostrarToast(`${qtdModal}x ${itemModal.nome} adicionado!`);
     setItemModal(null);
-    setQtdModal(1);
-    setObsModal("");
   };
 
   const alterarQtdSacola = (uid: string, delta: number) => {
@@ -131,7 +166,7 @@ export default function CardapioDigitalMesa() {
     );
   };
 
-  const totalSacola = sacola.reduce((acc, el) => acc + Number(el.item.preco) * el.quantidade, 0);
+  const totalSacola = sacola.reduce((acc, el) => acc + el.precoUnitarioFinal * el.quantidade, 0);
   const qtdTotalSacola = sacola.reduce((acc, el) => acc + el.quantidade, 0);
   const totalComanda = pedidosMesa.reduce((acc, p) => acc + Number(p.total || 0), 0);
 
@@ -155,8 +190,9 @@ export default function CardapioDigitalMesa() {
         pedido_id: novoPedido.id,
         item_id: el.item.id,
         quantidade: el.quantidade,
-        preco_unitario: el.item.preco,
+        preco_unitario: el.precoUnitarioFinal,
         observacoes: el.observacoes || null,
+        adicionais_json: el.adicionais.length > 0 ? JSON.stringify(el.adicionais.map((a: any) => ({ nome: a.nome, preco: a.preco }))) : null,
       }));
 
       await supabase.from("itens_pedido").insert(itensInsert);
@@ -176,6 +212,13 @@ export default function CardapioDigitalMesa() {
     await supabase.from("mesas").update({ status: "aguardando_pagamento" }).eq("id", mesa.id);
     setMesa({ ...mesa, status: "aguardando_pagamento" });
     mostrarToast("Garçom chamado para fechar sua conta!");
+  };
+
+  const copiarWifi = () => {
+    if (!config?.wifi_senha) return;
+    navigator.clipboard.writeText(config.wifi_senha);
+    setWifiCopiado(true);
+    setTimeout(() => setWifiCopiado(false), 2500);
   };
   if (carregando) {
     return (
@@ -197,26 +240,36 @@ export default function CardapioDigitalMesa() {
     );
   }
 
+  const adicionaisDoPratoModal = itemModal ? adicionaisLista.filter((a) => a.item_id === itemModal.id) : [];
+  const somaAdicsModal = adicionaisSelecionados.reduce((acc, a) => acc + Number(a.preco), 0);
+
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 pb-28 max-w-2xl mx-auto shadow-xl shadow-neutral-200/60 relative">
-      {/* Toast Flutuante */}
       {avisoToast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 animate-fade-in">
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-400" />
           {avisoToast}
         </div>
       )}
 
-      {/* Banner de Capa Estilo App */}
-      <div className="relative h-48 sm:h-56 bg-neutral-900 overflow-hidden">
-        {config?.capa_url ? (
-          <img src={config.capa_url} alt="Capa" className="w-full h-full object-cover opacity-80" />
+      {/* Banner de Capa */}
+      <div className="relative h-52 sm:h-60 bg-neutral-900 overflow-hidden">
+        {bannerTopo ? (
+          <img src={bannerTopo} alt="Capa" className="w-full h-full object-cover opacity-80" />
         ) : (
           <div className="w-full h-full opacity-90" style={{ backgroundColor: corPrimaria }} />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
 
         <div className="absolute top-4 right-4 flex items-center gap-2">
+          {config?.wifi_nome && (
+            <button
+              onClick={() => setAbaAberta("wifi")}
+              className="bg-black/60 backdrop-blur text-white text-xs font-bold px-3 py-2 rounded-full border border-white/20 flex items-center gap-1.5"
+            >
+              <Wifi className="w-3.5 h-3.5 text-emerald-400" /> Wi-Fi
+            </button>
+          )}
           <button
             onClick={() => setAbaAberta("comanda")}
             className="bg-white/95 backdrop-blur text-neutral-900 text-xs font-extrabold px-3.5 py-2 rounded-full shadow flex items-center gap-1.5"
@@ -228,7 +281,7 @@ export default function CardapioDigitalMesa() {
 
         <div className="absolute bottom-4 left-4 right-4 text-white">
           <span
-            className="inline-block text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full mb-2 text-white shadow"
+            className="inline-block text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full mb-1.5 text-white shadow"
             style={{ backgroundColor: corPrimaria }}
           >
             Mesa {String(mesa.numero).padStart(2, "0")}
@@ -236,9 +289,54 @@ export default function CardapioDigitalMesa() {
           <h1 className="text-2xl font-black tracking-tight leading-tight">
             {config?.nome_restaurante || "Cardápio Digital"}
           </h1>
-          {config?.slogan && <p className="text-xs text-neutral-200 mt-0.5 line-clamp-1">{config.slogan}</p>}
+          {(config?.slogan || config?.mensagem_boas_vindas) && (
+            <p className="text-xs text-neutral-200 mt-0.5 line-clamp-1">
+              {config?.slogan || config?.mensagem_boas_vindas}
+            </p>
+          )}
         </div>
       </div>
+
+      {/* Barra de Links Rápidos do Restaurante (Instagram, WhatsApp, Avaliação, Endereço) */}
+      {(config?.instagram || config?.whatsapp || config?.link_avaliacao || config?.endereco) && (
+        <div className="bg-white border-b border-neutral-100 px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {config?.instagram && (
+            <a
+              href={`https://instagram.com{config.instagram.replace("@", "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-[11px] font-bold bg-pink-50 text-pink-700 px-3 py-1.5 rounded-full whitespace-nowrap"
+            >
+              <Globe className="w-3.5 h-3.5" /> {config.instagram}
+            </a>
+          )}
+          {config?.whatsapp && (
+            <a
+              href={`https://wa.me{config.whatsapp.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-[11px] font-bold bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full whitespace-nowrap"
+            >
+              <Phone className="w-3.5 h-3.5" /> WhatsApp
+            </a>
+          )}
+          {config?.link_avaliacao && (
+            <a
+              href={config.link_avaliacao}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-[11px] font-bold bg-amber-50 text-amber-700 px-3 py-1.5 rounded-full whitespace-nowrap"
+            >
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" /> Avaliar no Google
+            </a>
+          )}
+          {config?.endereco && (
+            <span className="flex items-center gap-1 text-[11px] font-medium text-neutral-500 px-2 whitespace-nowrap">
+              <MapPin className="w-3.5 h-3.5 text-neutral-400" /> {config.endereco}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Barra Fixa de Busca e Categorias */}
       <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200/80 px-4 pt-3 pb-2.5 shadow-sm">
@@ -279,7 +377,43 @@ export default function CardapioDigitalMesa() {
         </div>
       </div>
 
-      {/* Lista de Pratos */}
+      {/* Carrossel Destaques da Casa */}
+      {itensDestaque.length > 0 && categoriaAtiva === "todas" && !busca && (
+        <section className="pt-4 px-4">
+          <h2 className="text-sm font-black uppercase tracking-wider text-neutral-800 mb-3 flex items-center gap-1.5">
+            <Star className="w-4 h-4 fill-amber-400 text-amber-500" /> Destaques da Casa
+          </h2>
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+            {itensDestaque.map((dest) => (
+              <div
+                key={dest.id}
+                onClick={() => abrirModalPrato(dest)}
+                className="w-44 shrink-0 bg-white rounded-2xl border border-neutral-100 shadow-sm overflow-hidden cursor-pointer active:scale-[0.98] transition"
+              >
+                <div className="h-28 bg-neutral-100 relative">
+                  {dest.imagem_url ? (
+                    <img src={dest.imagem_url} alt={dest.nome} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-neutral-300">
+                      <UtensilsCrossed className="w-7 h-7" />
+                    </div>
+                  )}
+                  <span className="absolute top-2 left-2 bg-amber-400 text-neutral-950 text-[10px] font-black px-2 py-0.5 rounded-full">
+                    TOP
+                  </span>
+                </div>
+                <div className="p-3">
+                  <h3 className="font-bold text-xs text-neutral-900 line-clamp-1">{dest.nome}</h3>
+                  <p className="font-extrabold text-sm mt-1" style={{ color: corPrimaria }}>
+                    R$ {Number(dest.preco).toFixed(2).replace(".", ",")}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+{/* Lista de Pratos */}
       <main className="p-4 space-y-3">
         {itensFiltrados.length === 0 ? (
           <div className="text-center py-16 text-neutral-400 text-sm">Nenhum item encontrado.</div>
@@ -287,11 +421,7 @@ export default function CardapioDigitalMesa() {
           itensFiltrados.map((item) => (
             <div
               key={item.id}
-              onClick={() => {
-                setItemModal(item);
-                setQtdModal(1);
-                setObsModal("");
-              }}
+              onClick={() => abrirModalPrato(item)}
               className="bg-white rounded-2xl p-3.5 border border-neutral-100 shadow-sm hover:shadow-md transition flex justify-between gap-3.5 cursor-pointer active:scale-[0.99]"
             >
               <div className="flex-1 flex flex-col justify-between">
@@ -339,18 +469,18 @@ export default function CardapioDigitalMesa() {
         )}
       </main>
 
-      {/* Barra Inferior Flutuante (Sacola ou Comanda) */}
+      {/* Barra Inferior Flutuante */}
       <div className="fixed bottom-0 left-0 right-0 z-30 p-3 max-w-2xl mx-auto">
         {qtdTotalSacola > 0 ? (
           <button
             onClick={() => setAbaAberta("sacola")}
-            className="w-full text-white rounded-2xl p-4 shadow-xl flex items-center justify-between font-bold transition active:scale-[0.99]"
+            className="w-full text-white rounded-2xl p-4 shadow-xl flex items-center justify-between font-bold transition"
             style={{ backgroundColor: corPrimaria }}
           >
-            <div className="flex items-center gap-2.5">
+            <span className="flex items-center gap-2.5">
               <span className="bg-black/20 px-2.5 py-0.5 rounded-lg text-sm font-black">{qtdTotalSacola}</span>
               <span>Ver Sacola</span>
-            </div>
+            </span>
             <span className="text-base font-black">R$ {totalSacola.toFixed(2).replace(".", ",")}</span>
           </button>
         ) : pedidosMesa.length > 0 ? (
@@ -374,11 +504,40 @@ export default function CardapioDigitalMesa() {
         ) : null}
       </div>
 
-      {/* Modal de Detalhes do Prato */}
+      {/* Modal Wi-Fi Grátis */}
+      {abaAberta === "wifi" && config?.wifi_nome && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+              <Wifi className="w-6 h-6" />
+            </div>
+            <h2 className="text-lg font-black text-neutral-900">Wi-Fi Grátis para Clientes</h2>
+            <div className="bg-neutral-50 border rounded-2xl p-4 space-y-2 text-left text-sm">
+              <p><span className="text-neutral-500">Rede:</span> <strong>{config.wifi_nome}</strong></p>
+              {config.wifi_senha && (
+                <p><span className="text-neutral-500">Senha:</span> <strong>{config.wifi_senha}</strong></p>
+              )}
+            </div>
+            {config.wifi_senha && (
+              <button
+                onClick={copiarWifi}
+                className="w-full bg-neutral-900 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-sm"
+              >
+                {wifiCopiado ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                {wifiCopiado ? "Senha Copiada!" : "Copiar Senha do Wi-Fi"}
+              </button>
+            )}
+            <button onClick={() => setAbaAberta("nenhuma")} className="text-xs font-bold text-neutral-400 pt-1">
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
+      {/* Modal de Detalhes do Prato + Adicionais */}
       {itemModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
-          <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl">
-            <div className="relative h-56 bg-neutral-100">
+          <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+            <div className="relative h-52 bg-neutral-100 shrink-0">
               {itemModal.imagem_url ? (
                 <img src={itemModal.imagem_url} alt={itemModal.nome} className="w-full h-full object-cover" />
               ) : (
@@ -394,16 +553,37 @@ export default function CardapioDigitalMesa() {
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-5 space-y-4 overflow-y-auto">
               <div>
                 <h2 className="text-xl font-black text-neutral-900">{itemModal.nome}</h2>
-                {itemModal.descricao && (
-                  <p className="text-sm text-neutral-500 mt-1 leading-relaxed">{itemModal.descricao}</p>
-                )}
+                {itemModal.descricao && <p className="text-sm text-neutral-500 mt-1">{itemModal.descricao}</p>}
                 <p className="text-lg font-extrabold mt-2" style={{ color: corPrimaria }}>
                   R$ {Number(itemModal.preco).toFixed(2).replace(".", ",")}
                 </p>
               </div>
+
+              {adicionaisDoPratoModal.length > 0 && (
+                <div className="space-y-2 border-t pt-3">
+                  <p className="text-xs font-extrabold uppercase text-neutral-600">Turbine seu pedido (Adicionais)</p>
+                  {adicionaisDoPratoModal.map((adic) => {
+                    const marcado = adicionaisSelecionados.some((a) => a.id === adic.id);
+                    return (
+                      <label
+                        key={adic.id}
+                        onClick={() => alternarAdicional(adic)}
+                        className={`flex justify-between items-center p-3 rounded-xl border cursor-pointer transition ${
+                          marcado ? "border-neutral-900 bg-neutral-50" : "border-neutral-200"
+                        }`}
+                      >
+                        <span className="text-sm font-semibold text-neutral-800">{adic.nome}</span>
+                        <span className="text-xs font-extrabold" style={{ color: corPrimaria }}>
+                          + R$ {Number(adic.preco).toFixed(2).replace(".", ",")}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold text-neutral-600 uppercase mb-1.5">
@@ -414,23 +594,17 @@ export default function CardapioDigitalMesa() {
                   value={obsModal}
                   onChange={(e) => setObsModal(e.target.value)}
                   placeholder="Ex: Tirar cebola, ponto da carne, gelo e limão..."
-                  className="w-full border border-neutral-200 rounded-xl p-3 text-sm outline-none focus:border-neutral-400"
+                  className="w-full border border-neutral-200 rounded-xl p-3 text-sm outline-none"
                 />
               </div>
 
               <div className="flex items-center gap-3 pt-2">
                 <div className="flex items-center border border-neutral-200 rounded-xl px-2 py-1.5 gap-3">
-                  <button
-                    onClick={() => setQtdModal(Math.max(1, qtdModal - 1))}
-                    className="p-1 text-neutral-600"
-                  >
+                  <button onClick={() => setQtdModal(Math.max(1, qtdModal - 1))} className="p-1 text-neutral-600">
                     <Minus className="w-4 h-4" />
                   </button>
                   <span className="font-black text-base w-5 text-center">{qtdModal}</span>
-                  <button
-                    onClick={() => setQtdModal(qtdModal + 1)}
-                    className="p-1 text-neutral-600"
-                  >
+                  <button onClick={() => setQtdModal(qtdModal + 1)} className="p-1 text-neutral-600">
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
@@ -441,14 +615,14 @@ export default function CardapioDigitalMesa() {
                   style={{ backgroundColor: corPrimaria }}
                 >
                   <span>Adicionar</span>
-                  <span>R$ {(Number(itemModal.preco) * qtdModal).toFixed(2).replace(".", ",")}</span>
+                  <span>R$ {((Number(itemModal.preco) + somaAdicsModal) * qtdModal).toFixed(2).replace(".", ",")}</span>
                 </button>
               </div>
             </div>
           </div>
         </div>
       )}
-      {/* Drawer da Sacola */}
+{/* Drawer da Sacola */}
       {abaAberta === "sacola" && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
           <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] flex flex-col justify-between shadow-2xl">
@@ -466,9 +640,14 @@ export default function CardapioDigitalMesa() {
                 <div key={el.uid} className="flex justify-between items-center bg-neutral-50 p-3 rounded-2xl border border-neutral-100">
                   <div className="pr-2">
                     <p className="font-bold text-sm text-neutral-900">{el.item.nome}</p>
+                    {el.adicionais?.length > 0 && (
+                      <p className="text-[11px] text-neutral-600 font-medium">
+                        + {el.adicionais.map((a: any) => a.nome).join(", ")}
+                      </p>
+                    )}
                     {el.observacoes && <p className="text-xs text-amber-600 mt-0.5">Obs: {el.observacoes}</p>}
                     <p className="text-xs font-extrabold mt-1" style={{ color: corPrimaria }}>
-                      R$ {(Number(el.item.preco) * el.quantidade).toFixed(2).replace(".", ",")}
+                      R$ {(el.precoUnitarioFinal * el.quantidade).toFixed(2).replace(".", ",")}
                     </p>
                   </div>
 
@@ -515,8 +694,7 @@ export default function CardapioDigitalMesa() {
           </div>
         </div>
       )}
-
-      {/* Drawer da Comanda Aberta */}
+        {/* Drawer da Comanda Aberta */}
       {abaAberta === "comanda" && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
           <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] flex flex-col justify-between shadow-2xl">
@@ -575,3 +753,4 @@ export default function CardapioDigitalMesa() {
     </div>
   );
 }
+     

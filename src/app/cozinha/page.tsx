@@ -39,7 +39,7 @@ export default function PainelCozinha() {
   const carregarPedidos = async (notificarNovo = false) => {
     const { data, error } = await supabase
       .from("pedidos")
-    .select("*, mesas(numero), itens_pedido(id, quantidade, observacoes, itens_cardapio(nome))")
+    .select("*, mesas(numero), itens_pedido(id, quantidade, observacoes, adicionais_json, itens_cardapio(nome))")
       .not("status", "in", '("pronto","entregue","pago","cancelado")')
       .order("criado_em", { ascending: true });
 
@@ -189,12 +189,17 @@ export default function PainelCozinha() {
                                 {item.itens_cardapio?.nome}
                               </span>
                             </p>
+ {item.adicionais_json && (
+                              <p className="mt-1 text-xs font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 rounded px-2 py-1">
+                                + {JSON.parse(item.adicionais_json).map((a: any) => a.nome).join(", ")}
+                              </p>
+                            )}
+
                             {item.observacoes && (
                               <p className="mt-1.5 text-xs font-semibold text-amber-300 bg-amber-950/50 border border-amber-500/30 rounded px-2 py-1">
                                 Obs: {item.observacoes}
                               </p>
-                            )}
-                          </li>
+                            )}</li>
                         ))}
                       </ul>
 
