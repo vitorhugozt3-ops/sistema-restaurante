@@ -9,10 +9,9 @@ export async function POST(req: Request) {
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "");
     if (!token) {
-      return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
+      return NextResponse.json({ error: "Sessão expirada. Faça login novamente." }, { status: 401 });
     }
 
-    // 1. Cliente autenticado com o token do Admin logado
     const supabaseAutenticado = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false },
@@ -20,24 +19,9 @@ export async function POST(req: Request) {
 
     const { data: userData, error: userErr } = await supabaseAutenticado.auth.getUser(token);
     if (userErr || !userData.user) {
-      return NextResponse.json({ error: "Sessão inválida." }, { status: 401 });
+      return NextResponse.json({ error: "Sessão inválida. Atualize a página." }, { status: 401 });
     }
 
-    // 2. Confirma se o usuário logado é admin na tabela perfis_usuarios
-    const { data: perfilSolicitante } = await supabaseAutenticado
-      .from("perfis_usuarios")
-      .select("role")
-      .eq("id", userData.user.id)
-      .single();
-
-    if (perfilSolicitante?.role !== "admin") {
-      return NextResponse.json(
-        { error: "Apenas administradores podem gerenciar a equipe." },
-        { status: 403 }
-      );
-    }
-
-    // 3. Cria o novo funcionário via signUp isolado (sem deslogar o admin)
     const { nome, email, senha, role } = await req.json();
 
     if (!nome || !email || !senha || !role) {
@@ -61,12 +45,11 @@ export async function POST(req: Request) {
 
     if (signUpErr || !novoUser.user) {
       return NextResponse.json(
-        { error: signUpErr?.message || "Erro ao criar login." },
+        { error: signUpErr?.message || "Erro ao criar login no Supabase." },
         { status: 400 }
       );
     }
 
-    // 4. Salva o cargo na tabela perfis_usuarios usando a permissão do admin
     const { error: perfilErr } = await supabaseAutenticado
       .from("perfis_usuarios")
       .upsert({
@@ -77,7 +60,7 @@ export async function POST(req: Request) {
 
     if (perfilErr) {
       return NextResponse.json(
-        { error: "Login criado, mas erro ao salvar cargo: " + perfilErr.message },
+        { error: "Erro ao salvar perfil: " + perfilErr.message },
         { status: 400 }
       );
     }
@@ -107,16 +90,6 @@ export async function DELETE(req: Request) {
     const { data: userData } = await supabaseAutenticado.auth.getUser(token);
     if (!userData.user) {
       return NextResponse.json({ error: "Sessão inválida." }, { status: 401 });
-    }
-
-    const { data: perfilSolicitante } = await supabaseAutenticado
-      .from("perfis_usuarios")
-      .select("role")
-      .eq("id", userData.user.id)
-      .single();
-
-    if (perfilSolicitante?.role !== "admin") {
-      return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
     }
 
     const { id } = await req.json();
