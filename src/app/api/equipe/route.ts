@@ -3,32 +3,28 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 export async function POST(req: Request) {
   try {
-    if (!supabaseServiceKey) {
-      return NextResponse.json(
-        { error: "SUPABASE_SERVICE_ROLE_KEY não configurada no servidor." },
-        { status: 500 }
-      );
-    }
-
     const authHeader = req.headers.get("Authorization");
     const token = authHeader?.replace("Bearer ", "");
     if (!token) {
       return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
     }
 
-    const supabaseUser = createClient(supabaseUrl, supabaseAnonKey);
-    const { data: userData, error: userErr } = await supabaseUser.auth.getUser(token);
+    // 1. Cliente autenticado com o token do Admin logado
+    const supabaseAutenticado = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false },
+    });
+
+    const { data: userData, error: userErr } = await supabaseAutenticado.auth.getUser(token);
     if (userErr || !userData.user) {
       return NextResponse.json({ error: "Sessão inválida." }, { status: 401 });
     }
 
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-
-    const { data: perfilSolicitante } = await supabaseAdmin
+    // 2. Confirma se o usuário logado é admin na tabela perfis_usuarios
+    const { data: perfilSolicitante } = await supabaseAutenticado
       .from("perfis_usuarios")
       .select("role")
       .eq("id", userData.user.id)
@@ -41,6 +37,7 @@ export async function POST(req: Request) {
       );
     }
 
+    // 3. Cria o novo funcionário via signUp isolado (sem deslogar o admin)
     const { nome, email, senha, role } = await req.json();
 
     if (!nome || !email || !senha || !role) {
@@ -50,21 +47,27 @@ export async function POST(req: Request) {
       );
     }
 
-    const { data: novoUser, error: createErr } =
-      await supabaseAdmin.auth.admin.createUser({
-        email,
-        password: senha,
-        email_confirm: true,
-      });
+    const supabaseSignup = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false },
+    });
 
-    if (createErr || !novoUser.user) {
+    const { data: novoUser, error: signUpErr } = await supabaseSignup.auth.signUp({
+      email,
+      password: senha,
+      options: {
+        data: { nome, role },
+      },
+    });
+
+    if (signUpErr || !novoUser.user) {
       return NextResponse.json(
-        { error: createErr?.message || "Erro ao criar login." },
+        { error: signUpErr?.message || "Erro ao criar login." },
         { status: 400 }
       );
     }
 
-    const { error: perfilErr } = await supabaseAdmin
+    // 4. Salva o cargo na tabela perfis_usuarios usando a permissão do admin
+    const { error: perfilErr } = await supabaseAutenticado
       .from("perfis_usuarios")
       .upsert({
         id: novoUser.user.id,
@@ -73,9 +76,8 @@ export async function POST(req: Request) {
       });
 
     if (perfilErr) {
-      await supabaseAdmin.auth.admin.deleteUser(novoUser.user.id);
       return NextResponse.json(
-        { error: "Erro ao salvar perfil do funcionário." },
+        { error: "Login criado, mas erro ao salvar cargo: " + perfilErr.message },
         { status: 400 }
       );
     }
@@ -97,15 +99,17 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
     }
 
-    const supabaseUser = createClient(supabaseUrl, supabaseAnonKey);
-    const { data: userData } = await supabaseUser.auth.getUser(token);
+    const supabaseAutenticado = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false },
+    });
+
+    const { data: userData } = await supabaseAutenticado.auth.getUser(token);
     if (!userData.user) {
       return NextResponse.json({ error: "Sessão inválida." }, { status: 401 });
     }
 
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-
-    const { data: perfilSolicitante } = await supabaseAdmin
+    const { data: perfilSolicitante } = await supabaseAutenticado
       .from("perfis_usuarios")
       .select("role")
       .eq("id", userData.user.id)
@@ -123,8 +127,7 @@ export async function DELETE(req: Request) {
       );
     }
 
-    await supabaseAdmin.from("perfis_usuarios").delete().eq("id", id);
-    await supabaseAdmin.auth.admin.deleteUser(id);
+    await supabaseAutenticado.from("perfis_usuarios").delete().eq("id", id);
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
