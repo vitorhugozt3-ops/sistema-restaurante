@@ -17,7 +17,7 @@ import {
 export default function PainelCozinha() {
   const [pedidos, setPedidos] = useState<any[]>([]);
   const [somAtivo, setSomAtivo] = useState(true);
-  const [agora, setAgora] = useState(Date.now());
+ const [agora, setAgora] = useState(0);
   const pedidosIdsRef = useRef<Set<string>>(new Set());
   const [categorias, setCategorias] = useState<any[]>([]);
   const [setorAtivo, setSetorAtivo] = useState<string>("todos");
@@ -68,7 +68,8 @@ export default function PainelCozinha() {
     }
   };
 
-  useEffect(() => {
+useEffect(() => {
+    setAgora(Date.now());
     carregarPedidos(false);
 
     const channel = supabase
@@ -91,9 +92,9 @@ export default function PainelCozinha() {
   const mudarStatus = async (id: string, novoStatus: string) => {
     await supabase.from("pedidos").update({ status: novoStatus }).eq("id", id);
     carregarPedidos(false);
-  };
-
-  const calcularMinutos = (criadoEm: string) => {
+  }
+ const calcularMinutos = (criadoEm: string) => {
+    if (!agora) return 1;
     const diff = Math.max(
       1,
       Math.floor((agora - new Date(criadoEm).getTime()) / 60000)
