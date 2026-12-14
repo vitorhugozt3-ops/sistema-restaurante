@@ -4,14 +4,16 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import ProtegerRota from "@/components/ProtegerRota";
 import { QRCodeSVG } from "qrcode.react";
+import GerenciarEquipe from "@/components/GerenciarEquipe";
 import {
+
   ShoppingBag, DollarSign, TrendingUp, Package, ChefHat,
   UtensilsCrossed, Palette, QrCode, ArrowLeft, Plus, Sparkles,
-  Star, Printer, CheckCircle2, PauseCircle, Trash2
+Star, Printer, CheckCircle2, PauseCircle, Trash2, Users
 } from "lucide-react";
 
 export default function PainelAdmin() {
-  const [aba, setAba] = useState<"dashboard" | "cardapio" | "identidade" | "mesas">("dashboard");
+  const [aba, setAba] = useState<"dashboard" | "cardapio" | "identidade" | "mesas" | "equipe">("dashboard");
   const [categorias, setCategorias] = useState<any[]>([]);
   const [itens, setItens] = useState<any[]>([]);
   const [adicionais, setAdicionais] = useState<any[]>([]);
@@ -264,12 +266,13 @@ export default function PainelAdmin() {
 
         {/* Navegação de Abas */}
         <nav className="max-w-7xl mx-auto flex flex-wrap gap-2.5 mb-6 print:hidden">
-          {[
-            { id: "dashboard", label: "Visão Geral & Métricas", icon: TrendingUp },
-            { id: "cardapio", label: `Cardápio & Adicionais (${itens.length})`, icon: UtensilsCrossed },
-            { id: "identidade", label: "Marca, Wi-Fi & Contato", icon: Palette },
-            { id: "mesas", label: `QR Codes (${mesas.length})`, icon: QrCode },
-          ].map((tab) => {
+        {[
+          { id: "dashboard", label: "Visão Geral & Métricas", icon: TrendingUp },
+          { id: "cardapio", label: `Cardápio & Adicionais (${itens.length})`, icon: UtensilsCrossed },
+          { id: "identidade", label: "Marca, Wi-Fi & Contato", icon: Palette },
+          { id: "mesas", label: `QR Codes (${mesas.length})`, icon: QrCode },
+          { id: "equipe", label: "Equipe & Acessos", icon: Users },
+        ].map((tab) => {
             const Icon = tab.icon;
             const ativa = aba === tab.id;
             return (
@@ -853,11 +856,17 @@ export default function PainelAdmin() {
                   </div>
                 );
               })}
-            </div>
+   </div>
+          </div>
+        )}
+
+        {/* ABA 4: GERENCIAMENTO DE EQUIPE */}
+        {aba === "equipe" && (
+          <div className="max-w-7xl mx-auto">
+            <GerenciarEquipe />
           </div>
         )}
       </div>
     </ProtegerRota>
   );
 }
-                   
